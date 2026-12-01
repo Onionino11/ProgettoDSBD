@@ -1,0 +1,38 @@
+# Documentazione privata e bozze locali di progettazione
+Docs/
+
+# Variabili d'ambiente locali (committare solo .env.example)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Go / binari compilati
+services/portfolio/bin/
+services/portfolio/portfolio
+*.exe
+*.out
+coverage.out
+
+# Database locali / dump temporanei
+*.db
+*.sqlite
+*.sqlite3
+
+# Sistema operativo e IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
