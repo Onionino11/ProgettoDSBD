@@ -19,9 +19,7 @@ venv/
 dist/
 build/
 
-# Go / binari compilati
-services/portfolio/bin/
-services/portfolio/portfolio
+# Artefatti di test e coverage
 *.exe
 *.out
 coverage.out

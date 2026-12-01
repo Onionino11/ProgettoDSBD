@@ -10,7 +10,7 @@ Il sistema adotta il pattern **Database per Service** su 4 microservizi autonomi
 | :--- | :--- | :--- | :--- | :--- |
 | `users` | Python 3.12 / FastAPI | REST (`8001`) | `db-users` | Registrazione utenti, verifica stato e cancellazione logica (Soft Delete + freeze sincrono portafoglio) |
 | `market-data` | Python 3.12 / FastAPI | REST (`8002`) | `db-market` | Watchlist utenti, raccolta giornaliera OHLCV (yfinance / mock), storico 30 giorni e medie mobili |
-| `portfolio` | Go 1.23+ | REST (`8003`) + gRPC (`50051`) | `db-portfolio` | Apertura portafogli (10.000 USD), saldi cash, posizioni azionarie e applicazione atomica ordini |
+| `portfolio` | Python 3.12 / FastAPI + grpcio | REST (`8003`) + gRPC (`50051`) | `db-portfolio` | Apertura portafogli (10.000 USD), saldi cash, posizioni azionarie e applicazione atomica ordini |
 | `orders` | Python 3.12 / FastAPI | REST (`8004`) | `db-orders` | Ricezione ordini idempotenti (`Idempotency-Key`), caching TTL prezzi, retry selettivo e storico esiti |
 
 La chiamata critica `orders -> portfolio` utilizza obbligatoriamente **gRPC** con aritmetica monetaria esatta in decimi di millesimo di USD (`10^-4 USD`).
@@ -23,7 +23,7 @@ La chiamata critica `orders -> portfolio` utilizza obbligatoriamente **gRPC** co
 ├── services/
 │   ├── users/             # Microservizio gestione utenti (Python)
 │   ├── market-data/       # Microservizio prezzi OHLCV e watchlist (Python)
-│   ├── portfolio/         # Microservizio portafogli e saldi (Go)
+│   ├── portfolio/         # Microservizio portafogli e saldi (Python - REST + gRPC)
 │   └── orders/            # Microservizio orchestrazione ordini (Python)
 ├── scripts/               # Script di verifica end-to-end degli invarianti
 ├── .env.example           # Variabili d'ambiente di riferimento
