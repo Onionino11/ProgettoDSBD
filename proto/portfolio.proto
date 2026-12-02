@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package portfolio.v1;
+
+// Contratto gRPC interno tra orders (client) e portfolio (server).
+//
+// Regole vincolanti (Invariante 2 e Invariante 3):
+// - Scala monetaria unica: tutti gli importi e i prezzi sono espressi come int64
+//   in decimi di millesimo di USD (10^-4 USD, es. 1.0000 USD = 10000).
+//   E' vietato usare float o double.
+// - Idempotenza: order_id funge da chiave di idempotenza su portfolio
+//   (tabella applied_orders) per consentire forward recovery sicuro.
+// - Tracing distribuito: il request_id va propagato nei gRPC metadata
+//   rigorosamente in minuscolo con chiave "x-request-id" (vincolo HTTP/2).
+
+enum OrderSide {
+  ORDER_SIDE_UNSPECIFIED = 0;
+  BUY = 1;
+  SELL = 2;
+}
+
+enum OrderApplyStatus {
+  ORDER_APPLY_STATUS_UNSPECIFIED = 0;
+  EXECUTED = 1;
+  REJECTED = 2;
+}
+
+message ApplyOrderRequest {
+  string order_id = 1;
+  string user_id = 2;
+  string symbol = 3;
+  OrderSide side = 4;
+  int64 quantity = 5;
+  int64 unit_price_scaled = 6;
+  string price_date = 7;
+}
+
+message ApplyOrderResponse {
+  bool applied = 1;
+  OrderApplyStatus status = 2;
+  string reason = 3;
+  int64 resulting_cash_scaled = 4;
+  int64 resulting_position_qty = 5;
+}
+
+service PortfolioService {
+  rpc ApplyOrder (ApplyOrderRequest) returns (ApplyOrderResponse);
+}
