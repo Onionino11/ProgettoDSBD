@@ -1,6 +1,6 @@
 services:
   # ===================================================================
-  # Database PostgreSQL 17 dedicati (solo rete interna backend)
+  # Database PostgreSQL 17 dedicati (ciascuno isolato sulla propria rete)
   # ===================================================================
 
   db-users:
@@ -13,7 +13,7 @@ services:
       - pgdata_users:/var/lib/postgresql/data
       - ./services/users/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - backend
+      - users-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -36,7 +36,7 @@ services:
       - pgdata_market:/var/lib/postgresql/data
       - ./services/market-data/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - backend
+      - market-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -59,7 +59,7 @@ services:
       - pgdata_portfolio:/var/lib/postgresql/data
       - ./services/portfolio/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - backend
+      - portfolio-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -82,7 +82,7 @@ services:
       - pgdata_orders:/var/lib/postgresql/data
       - ./services/orders/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
-      - backend
+      - orders-db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -115,8 +115,8 @@ services:
       db-users:
         condition: service_healthy
     networks:
-      - frontend
-      - backend
+      - default
+      - users-db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
       interval: 10s
@@ -146,8 +146,8 @@ services:
       db-market:
         condition: service_healthy
     networks:
-      - frontend
-      - backend
+      - default
+      - market-db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
       interval: 10s
@@ -179,8 +179,8 @@ services:
       db-portfolio:
         condition: service_healthy
     networks:
-      - frontend
-      - backend
+      - default
+      - portfolio-db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=2)"]
       interval: 10s
@@ -216,8 +216,8 @@ services:
       portfolio:
         condition: service_healthy
     networks:
-      - frontend
-      - backend
+      - default
+      - orders-db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=2)"]
       interval: 10s
@@ -230,10 +230,20 @@ services:
         limits:
           memory: 256m
 
+# La rete default e' creata automaticamente da Compose per i 4 servizi tra loro.
+# Ogni database vive sulla propria rete privata internal: true, raggiungibile
+# solo dal microservizio proprietario (Database per Service a livello di rete).
 networks:
-  frontend:
+  users-db:
     driver: bridge
-  backend:
+    internal: true
+  market-db:
+    driver: bridge
+    internal: true
+  portfolio-db:
+    driver: bridge
+    internal: true
+  orders-db:
     driver: bridge
     internal: true
 
