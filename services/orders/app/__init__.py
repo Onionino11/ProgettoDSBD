@@ -1,0 +1,1 @@
+"""Package applicativo del microservizio."""
