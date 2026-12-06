@@ -8,14 +8,14 @@ from sqlalchemy.exc import OperationalError
 
 from . import service
 from .client import UsersUnavailable
-from .config import GRPC_PORT, SERVICE_NAME
+from .config import GRPC_PORT, LOG_LEVEL, SERVICE_NAME
 from .observability import RequestIdLoggingMiddleware, configure_logging
 from .observability.grpc_interceptors import RequestIdServerInterceptor
 from .proto import portfolio_pb2 as pb
 from .proto import portfolio_pb2_grpc as pbg
 from .schemas import CreatePortfolioIn, PortfolioOut
 
-logger = configure_logging(SERVICE_NAME)
+logger = configure_logging(SERVICE_NAME, LOG_LEVEL)
 
 
 class PortfolioServicer(pbg.PortfolioServiceServicer):
@@ -58,7 +58,7 @@ async def lifespan(app: FastAPI):
     server.start()
     logger.info("gRPC server avviato")
     yield
-    server.stop(grace=5)
+    server.stop(grace=5).wait()
 
 
 app = FastAPI(title="portfolio", lifespan=lifespan)

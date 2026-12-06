@@ -15,7 +15,7 @@ class Portfolio(Base):
     status: Mapped[str] = mapped_column(String, server_default="ACTIVE")
     cash_scaled: Mapped[int] = mapped_column(BigInteger, server_default="100000000")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
@@ -24,7 +24,7 @@ class Position(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     symbol: Mapped[str] = mapped_column(String, primary_key=True)
     quantity: Mapped[int] = mapped_column(BigInteger, default=0)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
 class AppliedOrder(Base):
