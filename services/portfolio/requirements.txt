@@ -1,7 +1,7 @@
-fastapi
-uvicorn[standard]
-sqlalchemy>=2.0
-psycopg[binary]
+fastapi --espone --API --REST
+uvicorn[standard] --avvia_server_web_FASTAPI
+sqlalchemy>=2.0 --gestisce_op_su_db_con_orm
+psycopg[binary] --driver_per_comuncazione_PostGre
 httpx
-grpcio>=1.86.0
-protobuf>=7.35.1
+grpcio>=1.86.0 --x_comunicazione_gRPC
+protobuf>=7.35.1 --gestisce_msg_.proto 

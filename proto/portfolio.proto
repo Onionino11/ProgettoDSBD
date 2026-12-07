@@ -46,3 +46,4 @@ message ApplyOrderResponse {
 service PortfolioService {
   rpc ApplyOrder (ApplyOrderRequest) returns (ApplyOrderResponse);
 }
+
