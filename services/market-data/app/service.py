@@ -1,5 +1,6 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import time
+from app.config import RETRY_DELAY_SECONDS
 from app.providers import ProviderError
 from app.repository import MarketDataRepository
 
@@ -23,8 +24,16 @@ class MarketDataService:
     # ------------------------------------------------------------------
     def add_to_watchlist(self, user_id, symbol):
         sym = symbol.strip().upper()
+        if not sym or len(sym) > 16:
+            raise ValueError("Simbolo non valido")
+
         item = self.repo.add_watchlist_item(user_id, sym)
         needs_backfill = not self.repo.has_prices(sym)
+        snapshot = {
+            "user_id": item.user_id,
+            "symbol": item.symbol,
+            "created_at": item.created_at,
+        }
 
         # Chiude sempre la sessione DB prima di chiamare la rete
         self.session.close()
@@ -32,10 +41,13 @@ class MarketDataService:
         if needs_backfill:
             self.sync_symbols([sym], days=30)
 
-        return item
+        return snapshot
 
     def remove_from_watchlist(self, user_id, symbol):
-        return self.repo.remove_watchlist_item(user_id, symbol.strip().upper())
+        sym = symbol.strip().upper()
+        if not sym or len(sym) > 16:
+            return False
+        return self.repo.remove_watchlist_item(user_id, sym)
 
     def get_user_watchlist(self, user_id):
         return self.repo.list_user_watchlist(user_id)
@@ -60,7 +72,7 @@ class MarketDataService:
             try:
                 data_by_symbol = self.provider.fetch_daily_prices(symbols, days=days)
             except ProviderError:
-                time.sleep(0.2)
+                time.sleep(RETRY_DELAY_SECONDS)
                 data_by_symbol = self.provider.fetch_daily_prices(symbols, days=days)
         except ProviderError as exc:
             err_msg = str(exc)
@@ -108,7 +120,12 @@ class MarketDataService:
         if not prices:
             raise SymbolNotFoundError(f"Nessun prezzo disponibile per {sym}")
 
-        avg_scaled = sum(p.close_price_scaled for p in prices) // len(prices)
+        total = sum(p.close_price_scaled for p in prices)
+        avg_scaled = int(
+            (Decimal(total) / Decimal(len(prices))).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP
+            )
+        )
         status = self.repo.get_sync_status(sym)
         is_stale = status is not None and status.last_sync_status == "FAILED"
 

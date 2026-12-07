@@ -101,47 +101,47 @@ class MarketDataRepository:
 
     def mark_sync_ok(self, symbol):
         now = utc_now()
-        status = self.session.get(SymbolSyncStatus, symbol)
-
-        if status is None:
-            status = SymbolSyncStatus(
-                symbol=symbol,
-                last_sync_status="OK",
-                last_sync_attempt_at=now,
-                last_successful_sync_at=now,
-                last_error=None,
-                updated_at=now,
-            )
-            self.session.add(status)
-        else:
-            status.last_sync_status = "OK"
-            status.last_sync_attempt_at = now
-            status.last_successful_sync_at = now
-            status.last_error = None
-            status.updated_at = now
-
+        stmt = pg_insert(SymbolSyncStatus).values(
+            symbol=symbol,
+            last_sync_status="OK",
+            last_sync_attempt_at=now,
+            last_successful_sync_at=now,
+            last_error=None,
+            updated_at=now,
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[SymbolSyncStatus.symbol],
+            set_={
+                "last_sync_status": "OK",
+                "last_sync_attempt_at": now,
+                "last_successful_sync_at": now,
+                "last_error": None,
+                "updated_at": now,
+            },
+        )
+        self.session.execute(stmt)
         self.session.commit()
 
     def mark_sync_failed(self, symbol, error_msg):
         now = utc_now()
-        status = self.session.get(SymbolSyncStatus, symbol)
-
-        if status is None:
-            status = SymbolSyncStatus(
-                symbol=symbol,
-                last_sync_status="FAILED",
-                last_sync_attempt_at=now,
-                last_successful_sync_at=None,
-                last_error=error_msg,
-                updated_at=now,
-            )
-            self.session.add(status)
-        else:
-            status.last_sync_status = "FAILED"
-            status.last_sync_attempt_at = now
-            status.last_error = error_msg
-            status.updated_at = now
-
+        stmt = pg_insert(SymbolSyncStatus).values(
+            symbol=symbol,
+            last_sync_status="FAILED",
+            last_sync_attempt_at=now,
+            last_successful_sync_at=None,
+            last_error=error_msg,
+            updated_at=now,
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[SymbolSyncStatus.symbol],
+            set_={
+                "last_sync_status": "FAILED",
+                "last_sync_attempt_at": now,
+                "last_error": error_msg,
+                "updated_at": now,
+            },
+        )
+        self.session.execute(stmt)
         self.session.commit()
 
     def get_sync_status(self, symbol):

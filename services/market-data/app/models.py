@@ -61,4 +61,5 @@ class SymbolSyncStatus(Base):
         DateTime(timezone=True),
         nullable=False,
         default=utc_now,
+        onupdate=utc_now,
     )

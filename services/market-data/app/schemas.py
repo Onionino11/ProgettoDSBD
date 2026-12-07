@@ -1,18 +1,26 @@
 from datetime import date, datetime
-from pydantic import BaseModel, Field
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class WatchlistAddRequest(BaseModel):
     symbol: str = Field(..., min_length=1, max_length=16, examples=["AAPL"])
 
+    @field_validator("symbol")
+    @classmethod
+    def normalize_symbol(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        if not normalized or len(normalized) > 16:
+            raise ValueError("Il simbolo deve avere tra 1 e 16 caratteri validi")
+        return normalized
+
 
 class WatchlistItemResponse(BaseModel):
-    user_id: str
-    symbol: str
-    added_at: datetime
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    user_id: UUID
+    symbol: str
+    created_at: datetime
 
 
 class LatestPriceResponse(BaseModel):
