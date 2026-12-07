@@ -1,5 +1,5 @@
 import os
-
+#La funzione os.getenv() legge una variabile d'ambiente. Se non è disponibile, utilizza il valore predefinito.
 SERVICE_NAME = os.getenv("SERVICE_NAME", "portfolio")
 
 # Obbligatoria: contiene le credenziali, se manca il servizio non deve partire
