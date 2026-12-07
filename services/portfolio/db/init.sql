@@ -4,34 +4,34 @@
 -- Capitale iniziale: 10000.0000 USD = 100000000.
 
 CREATE TABLE IF NOT EXISTS portfolios (
-    user_id UUID PRIMARY KEY,
-    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'FROZEN')),
-    cash_scaled BIGINT NOT NULL DEFAULT 100000000 CHECK (cash_scaled >= 0),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    frozen_at TIMESTAMPTZ NULL,
-    CONSTRAINT chk_portfolios_frozen_consistency CHECK (
+    user_id UUID PRIMARY KEY, --chiave univoca (identifica proprietario)
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'FROZEN')), 
+    cash_scaled BIGINT NOT NULL DEFAULT 100000000 CHECK (cash_scaled >= 0), --saldo positivo
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), --data creazione
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), --data ultimo aggiornamento
+    frozen_at TIMESTAMPTZ NULL, --data congelamento
+    CONSTRAINT chk_portfolios_frozen_consistency CHECK ( --il database rifiuta qualsiasi riga in cui status e frozen_at non siano d'accordo.
         (status = 'ACTIVE' AND frozen_at IS NULL)
         OR (status = 'FROZEN' AND frozen_at IS NOT NULL)
     )
 );
 
 CREATE TABLE IF NOT EXISTS positions (
-    user_id UUID NOT NULL REFERENCES portfolios(user_id) ON DELETE RESTRICT,
+    user_id UUID NOT NULL REFERENCES portfolios(user_id) ON DELETE RESTRICT, --impedisce di eliminare un portafoglio se ci sono ancora posizioni collegate.
     symbol TEXT NOT NULL CHECK (
         symbol = UPPER(TRIM(symbol))
         AND LENGTH(symbol) BETWEEN 1 AND 16
     ),
     quantity BIGINT NOT NULL DEFAULT 0 CHECK (quantity >= 0),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    PRIMARY KEY (user_id, symbol)
+    PRIMARY KEY (user_id, symbol) -- 2 chiavi perché un utente può possedere più titoli, ma per ciascun titolo deve esserci una sola riga.
 );
 
 -- Tabella di idempotenza Livello 2 (Invariante 2):
 -- letta e scritta nella stessa transazione ACID di portfolios e positions.
 -- Nessuna FK verso portfolios per poter registrare anche rifiuti su portafoglio mancante.
 CREATE TABLE IF NOT EXISTS applied_orders (
-    order_id UUID PRIMARY KEY,
+    order_id UUID PRIMARY KEY, --garantisce che uno stesso ordine non possa essere registrato due volte.
     user_id UUID NOT NULL,
     symbol TEXT NOT NULL CHECK (
         symbol = UPPER(TRIM(symbol))
