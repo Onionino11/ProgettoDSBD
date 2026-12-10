@@ -24,20 +24,20 @@ class PortfolioServicer(pbg.PortfolioServiceServicer):
             order_id = uuid.UUID(request.order_id)
             user_id = uuid.UUID(request.user_id)
         except ValueError:
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "order_id/user_id non sono UUID")
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "order_id/user_id not UUID")
 
         symbol = request.symbol
         if (symbol != symbol.strip().upper() or not 1 <= len(symbol) <= 16
                 or request.quantity <= 0 or request.unit_price_scaled <= 0
                 or request.side not in (pb.BUY, pb.SELL)):
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "parametri ordine non validi")
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid order parameters")
 
         side = "BUY" if request.side == pb.BUY else "SELL"
         try:
             out = service.apply_order(order_id, user_id, symbol, side,
                                       request.quantity, request.unit_price_scaled)
         except OperationalError:
-            context.abort(grpc.StatusCode.UNAVAILABLE, "database non raggiungibile")
+            context.abort(grpc.StatusCode.UNAVAILABLE, "database not reachable")
 
         executed = out.status == "EXECUTED"
         return pb.ApplyOrderResponse(
@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
     pbg.add_PortfolioServiceServicer_to_server(PortfolioServicer(), server)
     server.add_insecure_port(f"[::]:{GRPC_PORT}")
     server.start()
-    logger.info("gRPC server avviato")
+    logger.info("gRPC server running")
     yield
     server.stop(grace=5).wait()
 
@@ -75,11 +75,11 @@ def create_portfolio(body: CreatePortfolioIn):
     try:
         return service.create_portfolio(body.user_id)
     except service.UserNotFound:
-        raise HTTPException(404, "utente non trovato")
+        raise HTTPException(404, "user not found")
     except service.PortfolioExists:
-        raise HTTPException(409, "portafoglio già esistente")
+        raise HTTPException(409, "portfolio already existent")
     except UsersUnavailable:
-        raise HTTPException(503, "servizio users non disponibile")
+        raise HTTPException(503, "service 'users' not available")
 
 
 @app.get("/portfolios/{user_id}", response_model=PortfolioOut)
@@ -87,7 +87,7 @@ def get_portfolio(user_id: uuid.UUID):
     try:
         return service.get_portfolio(user_id)
     except service.PortfolioNotFound:
-        raise HTTPException(404, "portafoglio non trovato")
+        raise HTTPException(404, "portfolio not found")
 
 
 @app.patch("/portfolios/{user_id}/freeze", response_model=PortfolioOut)
@@ -95,4 +95,4 @@ def freeze(user_id: uuid.UUID):
     try:
         return service.freeze_portfolio(user_id)
     except service.PortfolioNotFound:
-        raise HTTPException(404, "portafoglio non trovato")
+        raise HTTPException(404, "portfolio not found")

@@ -132,5 +132,6 @@ def _apply(s, order_id, user_id, symbol, side, quantity, price) -> Outcome:
         resulting_position_qty=qty,
     )
     s.add(rec)
-    s.flush()                                          
+    s.flush()   
+    return _outcome(rec)                                     
 #nb l'aggiornamento del cash, la modifica della posizione e la registrazione dell'ordine vengono confermati nella stessa transazione.          

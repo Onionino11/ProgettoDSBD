@@ -12,7 +12,7 @@ class UsersUnavailable(Exception):
 
 
 def user_exists(user_id: uuid.UUID) -> bool:
-    """GET /users/{id}: timeout 2s, 1 solo retry su errori di trasporto."""
+    """GET /users/{id}: timeout 2s, 1 retry."""
     url = f"{USERS_SERVICE_URL}/users/{user_id}"
     for attempt in (1, 2):
         try:
