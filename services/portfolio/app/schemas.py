@@ -5,7 +5,7 @@ from pydantic import BaseModel #schemi Pydantic descrivono i dati che entrano ed
 
 
 def fmt(scaled: int) -> str: #converte l'importo scalato in una stringa decimale esatta.
-    """Intero scalato 10^-4 -> stringa decimale esatta, senza float."""
+    """Integer scaled by 10^-4 -> exact decimal string, no floats."""
     return f"{scaled // 10000}.{scaled % 10000:04d}"
 
 
