@@ -111,6 +111,19 @@ docker compose down
 docker compose down -v
 ```
 
+### Rigenerazione degli stub gRPC (opzionale)
+Gli stub Python generati da `proto/portfolio.proto` sono già committati in `services/portfolio/app/proto/` e `services/orders/app/proto/`, quindi **non è necessario** eseguire alcun passaggio prima di `docker compose up --build`.
+
+Solo in caso di modifica a `proto/portfolio.proto`, rigenerare gli stub per entrambi i servizi con:
+```powershell
+# Modalità consigliata in container (usa proto/Dockerfile.gen, non richiede grpcio-tools locale)
+python scripts/gen_proto.py
+
+# Modalità locale (se grpcio-tools è già installato nell'ambiente Python corrente)
+python scripts/gen_proto.py --local
+```
+Lo script esegue `grpc_tools.protoc` verso `portfolio` e `orders`, converte automaticamente l'import assoluto generato da `protoc` in import relativo di package (`from . import portfolio_pb2`) e verifica in un sottoprocesso isolato che gli stub siano importabili.
+
 ---
 
 ## 4. Scelte Progettuali e Comportamenti Intenzionali
@@ -122,7 +135,7 @@ Questa sezione documenta le decisioni architetturali adottate nei 4 servizi e sp
 - **Perché la chiave NON è un hash del messaggio:** derivare la `Idempotency-Key` come hash del solo payload (`user_id`, `symbol`, `side`, `quantity`) impedirebbe a un utente di eseguire due acquisti uguali in momenti diversi (e l'uso di finestre temporali introdurrebbe doppi addebiti ai bordi o falsi duplicati su ordini paralleli). L'hash SHA-256 del body (`payload_hash`) viene invece calcolato **lato server in aggiunta alla `Idempotency-Key`** per rilevare usi impropri della stessa chiave con parametri diversi.
 - **Perché un retry idempotente restituisce `201 Created` e NON un codice di errore:** se il client ripete `POST /orders` con la stessa `Idempotency-Key` e lo stesso payload (tipicamente perché non ha mai ricevuto la prima risposta a causa di un timeout o di una disconnessione), il server non segnala un errore ma restituisce **`201` con l'esito già memorizzato** (stesso `order_id`, saldo risultante immutato), senza applicare nuovamente l'ordine al portafoglio. Se l'ordine era rimasto interrotto in stato `PENDING`, il server esegue automaticamente il **Forward Recovery** invocando `portfolio.ApplyOrder` con lo stesso `order_id` (deduplicato in `applied_orders`). L'errore **`409 Conflict`** è riservato esclusivamente al caso anomalo in cui la stessa `Idempotency-Key` venga riutilizzata con un `payload_hash` diverso.
 - **Gestione degli ordini `REJECTED`:**
-  - Se `portfolio` rifiuta l'ordine per regole di dominio (`INSUFFICIENT_FUNDS`, `INSUFFICIENT_POSITION`, `PORTFOLIO_FROZEN`, `PORTFOLIO_NOT_FOUND`), la risorsa ordine viene comunque registrata in `db-orders` per audit e restituita con `201` (`status: "REJECTED"` e `rejection_reason` valorizzato).
+  - Se `portfolio` rifiuta l'ordine per regole di dominio (`INSUFFICIENT_CASH`, `INSUFFICIENT_SHARES`, `PORTFOLIO_FROZEN`, `PORTFOLIO_NOT_FOUND`), la risorsa ordine viene comunque registrata in `db-orders` per audit e restituita con `201` (`status: "REJECTED"` e `rejection_reason` valorizzato).
   - Se `market-data` risponde `404` (nessun prezzo memorizzato per il simbolo), `orders` registra comunque l'ordine come `REJECTED` e risponde **`422 Unprocessable Entity`**.
 
 ### 4.2 Soft Delete degli Utenti, Freeze Sincrono e Nuova Registrazione
